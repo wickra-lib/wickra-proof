@@ -80,6 +80,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-proof>
 - **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
+- **C# API page:** <https://proof.wickra.org/api/csharp>
 - **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/csharp)
 
 Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any

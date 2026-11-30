@@ -100,6 +100,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-proof>
 - **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
+- **Go API page:** <https://proof.wickra.org/api/go>
 - **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/go)
 
 Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
