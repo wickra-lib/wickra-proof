@@ -32,6 +32,8 @@
 
 **Part of the [Wickra ecosystem](#ecosystem):** the same data-driven core and ten-language binding surface also power [wickra-exchange](https://github.com/wickra-lib/wickra-exchange), [wickra-backtest](https://github.com/wickra-lib/wickra-backtest), [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) and 20 more — see [the full list](https://github.com/wickra-lib).
 
+**Site:** [proof.wickra.org](https://proof.wickra.org) — install per language, API pages, benchmarks · **Core docs:** [docs.wickra.org](https://docs.wickra.org) — the indicator catalogue the products share.
+
 `wickra-proof` is a thin, deterministic layer over the Wickra backtest engine.
 Given a strategy spec and candle data it produces a `BacktestReport` and a
 `report_hash` (blake3 over a canonical serialization). The same core logic is
