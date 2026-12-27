@@ -1,14 +1,12 @@
 # Wickra Proof WASM examples
 
-Browser demos for the [Wickra Proof WASM binding](../../bindings/wasm): an HTML page whose module script
-loads the package the same way (`init()`, then construct), builds the same
-object every other binding builds and prints the same output into the page, so
-the pattern transfers one-to-one to your own page.
+`prove.html` runs a backtest in the browser and shows its hash. Compare it with the one in
+[`examples/README.md`](../README.md): it comes from the same strategy and candles, only
+from another machine.
 
 ## Build
 
-The WASM module ships as a `wasm-pack` `--target web` bundle. Build it once from
-the repository root:
+The page imports `../../bindings/wasm/pkg/wickra_proof_wasm.js`, which this makes:
 
 ```bash
 wasm-pack build bindings/wasm --target web
@@ -16,28 +14,21 @@ wasm-pack build bindings/wasm --target web
 
 ## Serve
 
-ES modules and `fetch()` both need a real HTTP origin, not `file://`. Any static
-server from the repository root works:
-
 ```bash
-# Python:
-python -m http.server 8000
-
-# Or Node:
-npx http-server -p 8000
+python -m http.server 8000     # in the repository root
 ```
 
-Then open the demo at `http://localhost:8000/examples/wasm/<file>`. CI cannot open
-a browser; it extracts the `<script type="module">` and parses it with
-`node --check`, so a broken edit fails there rather than in a reader's tab.
+Then open <http://localhost:8000/examples/wasm/prove.html>. Opened as a file the page
+stays at *Loading*, because browsers load modules over HTTP only.
 
 ## Demos
 
 | Demo | What it shows |
 |------|---------------|
-| `prove.html` | A runnable example against this binding. |
+| `prove.html` | One button, the verdict, the hash and the proof as JSON. Change a number in `CLOSES` and the hash is another. |
 
 ## See also
 
-- [`bindings/wasm/README.md`](../../bindings/wasm/README.md) — install, quick start and the API of the package.
-- [`examples/README.md`](../README.md) — the same example in every other language.
+- [`bindings/wasm/README.md`](../../bindings/wasm/README.md) — the npm package, which is
+  built for bundlers and starts without `init()`.
+- [`docs/VERIFYING.md`](../../docs/VERIFYING.md) — what the word `valid` on the page covers.

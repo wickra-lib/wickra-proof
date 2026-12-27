@@ -16,6 +16,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which first downloads maven-help-plugin from Central; under Central's
   throttling (429) that download failed a release's Maven job. The version is
   now read from `bindings/java/pom.xml` directly.
+- **The documentation says what `verify` compares.** It recomputes both hashes and the
+  engine version; the `report` inside a proof is not part of the comparison. The README,
+  `docs/VERIFYING.md`, `ARCHITECTURE.md` and `THREAT_MODEL.md` claimed that any changed
+  field makes a proof invalid.
+- **The READMEs say what this repository has.** The C# package and namespace are
+  `Wickra.Proof`; the npm WebAssembly package is wasm-pack's bundler build without
+  `init()`; the Python package raises nothing on a malformed command; the release
+  archives carry the C header, not the C++ one.
+- **Dependency updates from Dependabot (#149-#151):** `@napi-rs/cli` 3.11.1 in the
+  Node.js lock file, `Microsoft.NET.Test.Sdk` 18.12.0 and thirteen GitHub Actions.
+
+### Security
+
+- **`Cargo.lock` takes `serde_json` 1.0.157, `serde` 1.0.230 and
+  `pin-project-lite` 0.2.19:** `cargo deny check` failed on the advisories of
+  `serde_json` 1.0.154 (RUSTSEC-2026-0649, -0650, -0659) and on the yanked
+  `serde` 1.0.229.
 
 ## [0.2.3] - 2026-11-27
 

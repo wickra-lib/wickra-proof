@@ -13,41 +13,31 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for Go. `go get github.com/wickra-lib/wickra-proof-go` — over the C ABI via cgo, prebuilt library bundled in the module.**
 
-[Wickra Proof](https://github.com/wickra-lib/wickra-proof) folds a `(spec, data)` pair into a deterministic `wickra-backtest` report and a canonical blake3 hash that anyone recomputes byte-for-byte in ten languages. This package is the Go binding: it consumes the C ABI hub through cgo and exposes the stateless `Prover` handle with the same JSON protocol as every other binding.
+Publish a backtest from a Go service so that a reader need not believe it: with the
+strategy and the candles they arrive at the hash you printed, or they do not.
 
 ## Install
 
-Use the published **`wickra-proof-go`** module, which bundles the prebuilt C ABI
-library for every platform, so `go get` + `go build` works with no extra steps
-(a C compiler is still required, as the binding uses cgo):
-
 ```bash
-go get github.com/wickra-lib/wickra-proof-go
+go get github.com/wickra-lib/wickra-proof-go     # needs cgo and a C compiler
 ```
 
-`wickra-proof-go` is generated from this directory by the release pipeline: it mirrors
-the Go sources, the vendored C ABI header (`include/wickra_proof.h`) and the prebuilt
-libraries under `lib/<goos>_<goarch>/`. On Linux/macOS the library path is baked
-in via rpath; on Windows the DLL must be discoverable at run time (next to the
-executable or on `PATH`).
+The prover for each platform is in the module. A program built for Windows needs
+`wickra_proof.dll` beside it or on `PATH`; on Linux and macOS the path is linked in.
 
 ### Building from this repository (contributors)
 
-This `bindings/go` directory is the development source. To build it directly,
-compile the C ABI hub and stage the library into the per-platform directory cgo
-links against:
-
 ```bash
 cargo build -p wickra-proof-c --release
-mkdir -p bindings/go/lib/linux_amd64                 # match your GOOS_GOARCH
-cp target/release/libwickra_proof.so    bindings/go/lib/linux_amd64/   # Linux
-cp target/release/libwickra_proof.dylib bindings/go/lib/darwin_arm64/  # macOS (arm64)
-cp target/release/wickra_proof.dll      bindings/go/lib/windows_amd64/ # Windows
+mkdir -p bindings/go/lib/linux_amd64      # the directory of your GOOS_GOARCH
+cp target/release/libwickra_proof.so bindings/go/lib/linux_amd64/
+cd bindings/go && go test ./...           # with the library on the loader path
 ```
 
-Then, with the library on the loader path, run `go test ./...` from this directory.
-
 ## Quick start
+
+`{...}` stands for a `wickra-backtest` strategy; a complete one is in the example linked
+below:
 
 ```go
 package main
@@ -76,36 +66,24 @@ func main() {
 
 ### Commands
 
-| Command        | Payload                 | Response                                                |
-| -------------- | ----------------------- | ------------------------------------------------------ |
-| `prove`        | `{spec, data}`          | `{report, inputs_hash, report_hash, engine_version}`   |
-| `verify`       | `{proof, spec, data}`   | `{ok: true, valid: bool}`                              |
-| `canonicalize` | `{value}`               | `{ok: true, canonical}`                                |
-| `version`      | —                       | `{engine_version}`                                     |
-
-Errors are reported in-band as `{"ok":false,"error":"…"}`.
+`prove`, `verify`, `canonicalize` and `version`:
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
+A symbol without candles or a strategy the engine cannot read leaves `err` nil; unmarshal
+the answer and look for `"ok": false`. Embed the proof in a `verify` command as
+`json.RawMessage` or with `%s`, without decoding it.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of cgo over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
+The time follows the candles, 1.13 ms for 200 and 6.02 ms for 1 000, and hardly the
+strategy: ten indicators instead of two make that 6.49 ms. `Command` does the work twice,
+the first time to size its buffer. Source:
 [BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
 - **Go API page:** <https://proof.wickra.org/api/go>
-- **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/go)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/go/prove.go`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/go/prove.go)
+- **Three proofs to compare with yours:** [`golden/expected/`](https://github.com/wickra-lib/wickra-proof/tree/main/golden/expected)
 
 ## Security
 

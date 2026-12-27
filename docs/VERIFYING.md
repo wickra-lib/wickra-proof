@@ -18,10 +18,14 @@ verify == (fresh.report_hash  == proof.report_hash)
 
 A forged proof — a hand-edited `report` with a matching hand-computed hash —
 cannot pass, because the fresh report is computed from the spec and data, not
-copied from the proof. Tamper with a single field of the `report`, the
-`strategy`, the `dataset_ref`, or a single candle, and the recomputed hash
-diverges. The verdict is a plain boolean; nothing about the prover is taken on
-faith.
+copied from the proof. Change the `strategy`, the `dataset_ref` or a single
+candle, and the recomputed hashes diverge. The verdict is a plain boolean.
+
+The `report` that travels inside the proof is **not** part of the comparison: a
+proof whose `report` was edited while its two hashes were left alone is still
+answered with `valid`. The hashes vouch for the report *you* compute. Read the
+figures from your own `prove`, or run the shipped report through `canonicalize`,
+hash the string with blake3 and compare that with `report_hash`.
 
 ## Why it is language-independent
 

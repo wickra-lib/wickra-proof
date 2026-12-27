@@ -1,9 +1,10 @@
 # Wickra Proof — C / C++ examples
 
-The Wickra Proof C ABI is a single shared/static library plus a generated header
-([`bindings/c/include/wickra_proof.h`](../../bindings/c/include/wickra_proof.h)). Any C-capable
-language links against the same artifact; these examples show the plain-C path
-and, through [`wickra_proof.hpp`](../../bindings/c/include/wickra_proof.hpp), the C++ one.
+A proof made and checked without a JSON parser: spec and candles are string constants in
+`prove.c`, and the answer to `prove` is JSON already, so it goes into the `verify`
+command unchanged. `prove.cpp` does it with `std::string`. Both call the functions of
+[`wickra_proof.h`](../../bindings/c/include/wickra_proof.h); a C++ class around them is in
+[`wickra_proof.hpp`](../../bindings/c/include/wickra_proof.hpp).
 
 ## Build the library
 
@@ -12,16 +13,6 @@ From the workspace root:
 ```sh
 cargo build -p wickra-proof-c --release
 ```
-
-This produces, in `target/release/`:
-
-| Platform | Shared library | Link target |
-|----------|----------------|-------------|
-| Linux    | `libwickra_proof.so`     | `-lwickra_proof` |
-| macOS    | `libwickra_proof.dylib`  | `-lwickra_proof` |
-| Windows (MSVC) | `wickra_proof.dll` | `wickra_proof.dll.lib` (import lib) |
-
-A static library (`libwickra_proof.a` / `wickra_proof.lib`) is emitted alongside.
 
 ## Build and run the examples
 
@@ -48,12 +39,12 @@ gcc examples/c/prove.c -I bindings/c/include target/release/wickra_proof.dll -lm
 
 | Example | What it does |
 |---------|--------------|
-| `prove.c` | A minimal C example: prove a (spec, data) pair through the wickra-proof C ABI, |
-| `prove.cpp` | A minimal C++ example: prove a (spec, data) pair through the wickra-proof C ABI, print the report hash, then verify the proof and assert it holds. |
+| `prove.c` | Finds the hash with `strstr` and checks for `"valid":true`; every buffer is freed on the way out. |
+| `prove.cpp` | Keeps the commands readable with raw string literals. |
+| `golden_test.c` | A test: the three proofs of [`golden/`](../../golden), made again and compared byte for byte. |
 
 ## Usage shape
 
-Every call follows the same handle discipline: construct from a spec JSON, drive
-with command JSON, read the response, free the handle exactly once. `wickra_proof.h` is
-the whole contract; the C++ header, where one ships, wraps the handle in a
-move-only RAII type. See [`bindings/c/README.md`](../../bindings/c/README.md).
+Both programs return 1 when their own proof does not verify, so `ctest` notices. What the
+negative return codes of `wickra_proof_command` say is in
+[`bindings/c/README.md`](../../bindings/c/README.md).

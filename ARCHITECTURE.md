@@ -42,8 +42,9 @@ a single JSON string boundary. It mirrors the structure of `wickra-backtest`
 4. The report embeds `engine_version` so the hash is only meaningful against a
    known engine; a different engine version is a different, labelled hash.
 
-`verify(spec, candles, claim)` repeats steps 1–3 and compares the recomputed
-hash and report against the claim, returning a structured verdict.
+`verify(proof, spec, data)` repeats steps 1–3 and compares the recomputed
+`report_hash`, `inputs_hash` and engine version with those of the proof. The answer is a
+boolean; the `report` inside the proof is not looked at.
 
 ## Why the C ABI hub
 

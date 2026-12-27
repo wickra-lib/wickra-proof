@@ -1,26 +1,25 @@
 # Fuzzing Wickra Proof
 
-[`cargo-fuzz`](https://rust-fuzz.github.io/book/cargo-fuzz.html) harnesses for the parsing and stateful entry points of Wickra Proof. Fuzzing requires a nightly Rust toolchain; CI runs every target for 30 seconds on the family's pinned `nightly-2026-07-01`.
+A hash is worth something only if the same value never has two canonical forms, and if no
+input brings the prover down. Four
+[cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html) targets look for a
+counterexample.
 
 ## Setup
 
 ```bash
 cargo install cargo-fuzz
-rustup toolchain install nightly-2026-07-01
+rustup toolchain install nightly-2026-07-01     # what the fuzz job of ci.yml uses
 ```
-
-The date is the family's fuzz nightly, pinned in `ci.yml`: a rolling `nightly`
-regressed with a codegen ICE unrelated to this code, so every repository moves
-the date together, on purpose.
 
 ## Targets
 
 | Target | What it exercises |
 | --- | --- |
-| `spec_parse` | The spec-parsing path: arbitrary bytes are parsed as a `ProofSpec` (JSON and TOML) and as a `Config`. |
-| `canonicalize` | The canonicalizer — the moat. |
-| `prove` | The command dispatch surface every binding shares. |
-| `verify_roundtrip` | The prove/verify contract with genuine inputs. |
+| `spec_parse` | Arbitrary bytes as a `ProofSpec`, in JSON and in TOML, and as a `Config`. |
+| `canonicalize` | Any JSON value: canonicalizing its canonical form must give the same bytes. |
+| `prove` | Arbitrary bytes as a command; the answer, error or not, must be a single line. |
+| `verify_roundtrip` | Random but valid candles under a fixed strategy: proving twice must agree, and the proof must verify. |
 
 ## Run
 
@@ -32,12 +31,11 @@ cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu prove
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu verify_roundtrip
 ```
 
-Each run continues until a crash is found or it is interrupted. A short
-time-boxed smoke run is what CI does:
+They run until stopped. CI gives each thirty seconds:
 
 ```bash
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu spec_parse -- -max_total_time=30
 ```
 
-The expectation for every target is that it never panics: malformed or
-adversarial input must surface as an `Err` or an in-band error, never a crash.
+A command that cannot be run is answered with `"ok":false`, a spec that cannot be read is
+an `Err`. A panic in either is a finding.

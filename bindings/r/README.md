@@ -13,43 +13,33 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for R. `install.packages("wickraproof", repos = "https://wickra-lib.r-universe.dev")` — over the C ABI via `.Call`, prebuilt library fetched on install.**
 
-R bindings for the `wickra-proof` deterministic Proof-of-Backtest core, over its
-C ABI hub (`.Call`). Create a stateless prover, drive it with command JSON
-(`prove`, `verify`, `canonicalize`, `version`), read back the response JSON — the
-same protocol as the CLI and every other binding.
+Reproducible research for backtests: an R Markdown report can carry the hash of its own
+backtest, and a referee who knits it again sees at once whether the numbers moved.
 
 ## Install
-
-From r-universe:
 
 ```r
 install.packages("wickraproof", repos = "https://wickra-lib.r-universe.dev")
 ```
 
-The package's `configure` downloads the prebuilt C ABI library for this exact
-version from the GitHub release and bundles it, so an ordinary install needs
-nothing but a C toolchain (Rtools on Windows) for the thin `.Call` glue layer. To
-build against a local checkout instead, point it at the header and library with
-the environment variables below.
+This compiles a little C (Rtools on Windows) and downloads the prover of the same
+version.
 
 ### Building from this repository (contributors)
 
-The package links the `wickra_proof` C ABI, located out-of-tree via two
-environment variables:
+With these two variables set, the package links the prover you built and downloads none:
 
 ```bash
 cargo build -p wickra-proof-c --release
-export WKPROOF_INC="$PWD/bindings/c/include"
-export WKPROOF_LIB="$PWD/target/release"
-# ensure the shared library is on the loader path at run time
-export LD_LIBRARY_PATH="$WKPROOF_LIB:$LD_LIBRARY_PATH"   # Linux
+export WKPROOF_INC="$PWD/bindings/c/include" WKPROOF_LIB="$PWD/target/release"
+export LD_LIBRARY_PATH="$WKPROOF_LIB:$LD_LIBRARY_PATH"   # macOS: DYLD_LIBRARY_PATH, Windows: PATH
 R CMD INSTALL bindings/r
 Rscript bindings/r/tests/run_tests.R
 ```
 
-On Windows put `wickra_proof.dll` on `PATH`; on macOS use `DYLD_LIBRARY_PATH`.
-
 ## Quick start
+
+`{...}` is your strategy in the notation of `wickra-backtest`:
 
 ```r
 library(wickraproof)
@@ -66,36 +56,22 @@ cat(wkproof_version(), "\n")
 
 ### Commands
 
-| Command | Payload | Response |
-|---------|---------|----------|
-| `prove` | `{spec, data}` | `{report, inputs_hash, report_hash, engine_version}` |
-| `verify` | `{proof, spec, data}` | `{ok: true, valid: bool}` |
-| `canonicalize` | `{value}` | `{ok: true, canonical}` |
-| `version` | — | `{engine_version}` |
-
-Domain errors are reported in-band as `{"ok":false,"error":"…"}`.
+Write candle times with `format(t, scientific = FALSE)`, or R may turn a Unix time into
+`1.7e+09`. The proof goes back into a `verify` command as the string it is. Fields and
+answers of the four commands:
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope);
+one that fails returns `{"error":...,"ok":false}` and raises nothing.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of R's native `.Call` interface over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+About 1 ms for 200 candles and 30 ms for 5 000, measured on the Rust core with two
+indicators ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
 - **R API page:** <https://proof.wickra.org/api/r>
-- **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/r)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/r/prove.R`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/r/prove.R)
+- **What the two hashes cover:** [ARCHITECTURE.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/ARCHITECTURE.md)
 
 ## Security
 

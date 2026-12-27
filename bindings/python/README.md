@@ -13,20 +13,15 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for Python. `pip install wickra-proof` — prebuilt wheels for Linux, macOS and Windows, nothing to compile.**
 
-Python bindings for [`wickra-proof`](https://github.com/wickra-lib/wickra-proof):
-the deterministic Proof-of-Backtest core. Create a `Prover`, drive it with
-command JSONs, and read back response JSONs — the same command protocol every
-language binding shares, so this front-end drives the exact same core as the
-native CLI.
+For the results section of a notebook or a paper: print the hash of the backtest beside
+its table. Whoever has the strategy and the prices can recompute it years later, with
+the engine version that is written into the proof.
 
 ## Install
 
 ```bash
-pip install wickra-proof
+pip install wickra-proof     # CPython 3.9 or newer, no dependencies
 ```
-
-Pre-built wheels ship for Linux, macOS and Windows — there is nothing to
-compile and no C library to track down.
 
 ### Building from this repository (contributors)
 
@@ -37,17 +32,18 @@ pytest tests -q
 
 ## Quick start
 
+`strategy` is a dict for the `wickra-backtest` engine with `"symbol": "BTCUSDT"`;
+`candles` a list of dicts with `time`, `open`, `high`, `low`, `close` and `volume`:
+
 ```python
 import json
 from wickra_proof import Prover
 
 prover = Prover()
+spec = {"strategy": strategy, "dataset_ref": "BTCUSDT/1h"}
+data = {"BTCUSDT": candles}
 
-proof = json.loads(prover.command(json.dumps({
-    "cmd": "prove",
-    "spec": {"strategy": strategy, "dataset_ref": "BTCUSDT/1h"},
-    "data": {"BTCUSDT": candles},
-})))
+proof = json.loads(prover.command(json.dumps({"cmd": "prove", "spec": spec, "data": data})))
 print(proof["report_hash"])
 
 verdict = json.loads(prover.command(json.dumps({
@@ -58,38 +54,24 @@ assert verdict == {"ok": True, "valid": True}
 
 ### Commands
 
-| `cmd`          | Request fields                         | Response                         |
-|----------------|----------------------------------------|----------------------------------|
-| `prove`        | `spec`, `data`                         | the full `Proof` JSON            |
-| `verify`       | `proof`, `spec`, `data`                | `{"ok":true,"valid":<bool>}`     |
-| `canonicalize` | `value`                                | `{"ok":true,"canonical":"..."}`  |
-| `version`      | —                                      | `{"version":...,"engine_version":...}` |
-
-`Prover.version()` returns the library version. Unknown commands come back
-in-band as `{"ok":false,"error":...}`; a malformed command JSON raises
-`ValueError`.
+`{"cmd": "version"}` tells you the engine a proof will name; note it next to the hash,
+because another release of the engine gives another `inputs_hash`. `canonicalize` returns
+the very string that is hashed, which helps to find out why two hashes differ. All four
+commands: [PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
+Nothing raises on a bad spec or on text that is not JSON; you get a dict with
+`"ok": False` and the reason in `"error"`.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of PyO3, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+5 000 daily bars, some twenty years, are proven in about 30 ms with two indicators and
+32 with ten. Hashing the report is under 5 ms of that
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
 - **Python API page:** <https://proof.wickra.org/api/python>
-- **Runnable example:** [`examples/python/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/python)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/python/prove.py`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/python/prove.py)
+- **Rounding, key order, numbers:** [CANONICAL.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/CANONICAL.md)
 
 ## Security
 

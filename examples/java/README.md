@@ -1,25 +1,27 @@
 # Wickra Proof examples — Java
 
-Runnable Java examples for the [Wickra Proof Java binding](../../bindings/java). The binding reaches the C ABI
-through the Foreign Function & Memory API (JDK 22+), so build the library once
-and point the JVM at it with `-Dnative.lib.dir`:
+`Prove.java` makes a proof with the [Java binding](../../bindings/java), cuts the hash out
+of it and has the whole string verified. It needs the native prover and the classes of
+the binding:
 
 ```bash
 cargo build -p wickra-proof-c --release
+mvn -f bindings/java/pom.xml -q package -DskipTests
 ```
 
 ## Run
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
-mvn -f bindings/java/pom.xml -q package -DskipTests
 javac -cp bindings/java/target/classes examples/java/Prove.java -d examples/java/out
-java --enable-native-access=ALL-UNNAMED  -Dnative.lib.dir="$PWD/target/release"  -cp "bindings/java/target/classes:examples/java/out" Prove
+java --enable-native-access=ALL-UNNAMED -Dnative.lib.dir="$PWD/target/release" \
+     -cp "bindings/java/target/classes:examples/java/out" Prove
 ```
+
+On Windows the two class paths are separated by `;`. With the released jar
+`native.lib.dir` is not needed.
 
 ## The examples
 
 | Example | What it does |
 |---------|--------------|
-| `Prove.java` | A runnable Java example: prove a (spec, data) pair through the binding, print the report hash, then verify the proof and assert it holds. |
+| `Prove.java` | Has no other dependency; an `IllegalStateException` ends it if the proof does not hold. |

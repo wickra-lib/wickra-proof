@@ -13,18 +13,14 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for Java. `org.wickra:wickra-proof` — prebuilt native library inside the jar, no JNI, no system dependencies.**
 
-JVM bindings for the `wickra-proof` deterministic Proof-of-Backtest core over its
-C ABI hub (FFM / Panama, `java.lang.foreign`). Create a stateless `Prover`, drive
-it with command JSON (`prove`, `verify`, `canonicalize`, `version`) and read back
-the response JSON — the same protocol as every other binding.
+One class for the JVM that turns a strategy and its candles into a report with a hash, and
+tells you whether a hash you were given belongs to a strategy and candles.
 
 ## Requirements
 
-- Java 22+ (the Foreign Function & Memory API is stable since 22).
-- Run with `--enable-native-access=ALL-UNNAMED`.
-- The native library (`wickra_proof`) must be resolvable — either on the library
-  path or via the `native.lib.dir` system property pointing at the directory that
-  holds `libwickra_proof.{so,dylib}` / `wickra_proof.dll`.
+- **Java 22 or later**, where `java.lang.foreign` is final.
+- `--enable-native-access=ALL-UNNAMED` on the command line, or the JVM warns about the
+  native prover.
 
 ## Install
 
@@ -44,13 +40,13 @@ Gradle:
 implementation("org.wickra:wickra-proof:0.2.3")
 ```
 
-The native library ships prebuilt per platform inside the jar and is
-extracted automatically on first use. There is nothing to compile.
+The jar holds the prover for every platform and unpacks yours on first use. A prover you
+built yourself goes first if you name its folder: `-Dnative.lib.dir=/path/to/target/release`.
 
 ### Building from this repository (contributors)
 
 ```bash
-cargo build -p wickra-proof-c
+cargo build -p wickra-proof-c              # the tests look in target/debug
 mvn -f bindings/java/pom.xml test
 ```
 
@@ -71,45 +67,28 @@ System.out.println(Prover.version());
 
 ### API
 
-| Member | Description |
-|--------|-------------|
-| `new Prover()` | Create a stateless prover. |
-| `String command(String cmdJson)` | Apply a command JSON, return the response JSON. |
-| `static String version()` | The library version. |
-| `close()` | Free the native handle (via `AutoCloseable`). |
+`command` is all there is besides `close` and the static `version`. After `close` it
+throws `IllegalStateException`; a spec it cannot prove does not throw, the string then
+begins with `{"error":`.
 
 ### Commands
 
-| Command | Payload | Response |
-|---------|---------|----------|
-| `prove` | `{spec, data}` | `{report, inputs_hash, report_hash, engine_version}` |
-| `verify` | `{proof, spec, data}` | `{ok: true, valid: bool}` |
-| `canonicalize` | `{value}` | `{ok: true, canonical}` |
-| `version` | — | `{engine_version}` |
-
-Domain errors are reported in-band as `{"ok":false,"error":"…"}`.
+In the text block above only the `{...}` is missing, a strategy for `wickra-backtest`.
+Replace `prove` by `verify` and add the `proof` to have one checked. All four commands and
+their answers:
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of the Java Foreign Function & Memory API over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+The engine gets through roughly 150 000 to 177 000 bars a second while proving, at any
+length measured. `command` lets it run twice per call, so count half of that
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
 - **Java API page:** <https://proof.wickra.org/api/java>
-- **Runnable example:** [`examples/java/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/java)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/java/Prove.java`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/java/Prove.java)
+- **What `valid` stands for:** [VERIFYING.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/VERIFYING.md)
 
 ## Security
 
