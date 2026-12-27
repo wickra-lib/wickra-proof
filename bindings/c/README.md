@@ -13,27 +13,25 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for C / C++. `cargo build -p wickra-proof-c --release` — a prebuilt shared/static library plus a generated `wickra_proof.h`, no system dependencies.**
 
-The C ABI is the hub every C-capable language (C, C++, C#, Go, Java, R) links
-against. It exposes `wickra-proof-core` as a tiny, JSON-shaped surface built as both a
-`cdylib` (dynamic library) and a `staticlib`.
+Four C functions stamp a backtest with a hash and check the stamp of somebody else's.
+The proof is a JSON string that can be pasted into the next command as it is.
 
 ## Install
 
-Grab the prebuilt header + library for your platform from the
-[GitHub releases](https://github.com/wickra-lib/wickra-proof/releases) — each archive
-has `wickra_proof.h`, the C++ wrapper where the binding ships one, and the shared/static
-library — or build from source:
-
 ```bash
+# wickra-proof-c-<target>.tar.gz with header, shared and static library:
+#   https://github.com/wickra-lib/wickra-proof/releases
+# or from a checkout, into target/release/:
 cargo build -p wickra-proof-c --release
-# -> target/release/libwickra_proof.{so,dylib} or wickra_proof.dll (+ import lib) + a staticlib
 ```
 
-Then compile against the header and link the library.
+The archives hold the C header alone. The C++ wrapper is
+[`wickra_proof.hpp`](https://github.com/wickra-lib/wickra-proof/blob/main/bindings/c/include/wickra_proof.hpp)
+in the repository.
 
 ## Quick start
 
-[`examples/c/prove.c`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/c/prove.c) is the runnable example the CI smoke job executes; in full:
+[`examples/c/prove.c`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/c/prove.c) proves an EMA cross over twelve candles, then verifies its own proof:
 
 ```c
 /* A minimal C example: prove a (spec, data) pair through the wickra-proof C ABI,
@@ -162,70 +160,41 @@ int32_t      wickra_proof_command(WickraProof *handle,
 const char  *wickra_proof_version(void);
 ```
 
-- **`wickra_proof_new`** creates a stateless prover handle. Never fails.
-- **`wickra_proof_free`** destroys a handle (null is a no-op).
-- **`wickra_proof_command`** applies a command JSON and writes the response JSON
-  into the caller's buffer using a length-out protocol (below).
-- **`wickra_proof_version`** returns a static, NUL-terminated version string
-  (do not free).
+A prover has no settings and remembers nothing, so one handle does for any number of
+proofs. Freeing `NULL` is harmless; the version string is static. The caller owns the
+buffer for the answer:
 
-### Command / response protocol
+```c
+int32_t len = wickra_proof_command(p, cmd, NULL, 0);        /* bytes, the NUL not counted */
+char *proof = malloc((size_t)len + 1);
+wickra_proof_command(p, cmd, proof, (size_t)len + 1);       /* written only if it fits whole */
+/* len < 0: -1 a null pointer, -2 cmd is not UTF-8, -3 a panic was caught */
+```
 
-Everything goes through `wickra_proof_command`. Commands are JSON objects with a
-`"cmd"` field: `prove`, `verify`, `canonicalize`, `version`. Responses are JSON,
-e.g. the full `Proof` for `prove`, `{"ok":true,"valid":true}` for `verify`.
-
-The response is returned via a caller-owned buffer with a length-out protocol —
-the callee never allocates memory the caller must free:
-
-1. Call with `out = NULL`, `cap = 0` to learn the response length `len`
-   (excluding the terminating NUL).
-2. Allocate `len + 1` bytes and call again; the response plus a NUL is written.
-
-Whenever `len < cap`, the response is written on that call, so a
-sufficiently-large buffer needs only one call.
-
-Return codes:
-
-| Return   | Meaning                                             |
-|----------|-----------------------------------------------------|
-| `>= 0`   | Response length in bytes (excluding the NUL).       |
-| `-1`     | A required pointer (`handle` or `cmd_json`) is null. |
-| `-2`     | `cmd_json` is not valid UTF-8.                       |
-| `-3`     | A panic was caught at the boundary.                 |
-
-Domain errors (a bad spec, an unknown command) are **not** negative — they come
-back in-band as `{"ok":false,"error":...}` JSON in the buffer.
+Each of those calls runs the backtest. A proof carries the whole equity curve, so its
+size grows with the candles: once you know roughly how large yours are, pass a buffer of
+that size at once and save the first run. A spec that is wrong is not a negative
+number but `{"ok":false,"error":...}`. The commands:
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
 
 ### Header generation
 
-`include/wickra_proof.h` is generated with [cbindgen] and committed; CI fails if
-it drifts from the source. Regenerate after changing the ABI:
-
 ```sh
+# after a change to the ABI; CI regenerates the header and compares
 cbindgen --config cbindgen.toml --crate wickra-proof-c --output include/wickra_proof.h
 ```
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of the C ABI itself, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+1.13 ms for a proof over 200 bars, 30.3 ms over 5 000, each with two indicators and for a
+single call; the two-call way above takes twice that. Median of Criterion on Windows
+x86-64: [BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
-- **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/c)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **C and C++ API page:** <https://proof.wickra.org/api/c>
+- **Examples:** [`prove.c` and `prove.cpp`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/c)
+- **To compute the hash without this library:** [CANONICAL.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/CANONICAL.md)
 
 ## Security
 

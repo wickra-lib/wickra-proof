@@ -13,12 +13,8 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for WASM. `npm install wickra-proof-wasm` — pure WebAssembly, runs anywhere a modern JS engine does.**
 
-WASM bindings for the `wickra-proof` deterministic Proof-of-Backtest core,
-compiled to WebAssembly with wasm-bindgen.
-
-Create a stateless `Prover`, drive it with a command JSON (`prove`, `verify`,
-`canonicalize`, `version`) and read back the response JSON — the same protocol
-as every other binding, running in the browser.
+Let the reader of a published backtest recompute its hash in the page. Strategy and
+candles are on it anyway; the browser does the rest, and no server has to be believed.
 
 The core is built with `--no-default-features`, so the backtest engine runs
 **sequentially** (no rayon thread pool in the browser sandbox) and the report
@@ -28,23 +24,19 @@ cross-language golden check.
 ## Install
 
 ```bash
-npm install wickra-proof-wasm
+npm install wickra-proof-wasm     # wasm-pack's bundler build, for Vite or webpack
 ```
 
 ### Building from this repository (contributors)
 
 ```bash
-wasm-pack build --target web
+wasm-pack build --target web      # into pkg/; such a page calls await init() first
 ```
-
-This emits `pkg/` with the `.wasm` module and JS glue.
 
 ## Quick start
 
 ```js
-import init, { Prover, version } from "wickra-proof-wasm";
-
-await init();
+import { Prover, version } from "wickra-proof-wasm";
 
 const prover = new Prover();
 const proof = JSON.parse(
@@ -63,35 +55,24 @@ console.log(version()); // the library version
 
 ### Commands
 
-| Command        | Payload                     | Response                                        |
-| -------------- | --------------------------- | ----------------------------------------------- |
-| `prove`        | `{ spec, data }`            | `{ report, inputs_hash, report_hash, engine_version }` |
-| `verify`       | `{ proof, spec, data }`     | `{ ok: true, valid: bool }`                     |
-| `canonicalize` | `{ value }`                 | `{ ok: true, canonical }`                       |
-| `version`      | —                           | `{ engine_version }`                            |
-
-Errors are reported in-band as `{ "ok": false, "error": "…" }`.
+Fill the page's table from the `report` that `prove` returned in the browser, not from the
+one you downloaded: `verify` answers for the hashes only. What each of the four commands
+takes and returns is in
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
+A spec the engine refuses gives `{ ok: false, error }`. `prover.free()` releases the
+memory of the module.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of wasm-bindgen, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+Nobody has timed it in a browser yet. Natively 1 000 bars take about 6 ms; run longer
+histories in a Web Worker so that the page stays alive
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
-- **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/wasm)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **WebAssembly API page:** <https://proof.wickra.org/api/wasm>
+- **A page to start from:** [`examples/wasm/prove.html`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/wasm/prove.html)
+- **Why one browser hashes like another:** [CANONICAL.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/CANONICAL.md)
 
 ## Security
 

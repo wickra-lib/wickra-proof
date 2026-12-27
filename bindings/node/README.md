@@ -13,19 +13,15 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for Node.js. `npm install wickra-proof` — prebuilt native binary, no system dependencies.**
 
-Node.js bindings for the `wickra-proof` deterministic Proof-of-Backtest core
-(napi-rs). Create a `Prover`, drive it with command JSON, read back response
-JSON — the same protocol as the native CLI and every other binding.
+Put a `report_hash` under every backtest you publish. A visitor who runs your strategy
+over your candles, in Node.js or elsewhere, gets the same 64 characters; a screenshot
+cannot offer that.
 
 ## Install
 
 ```bash
-npm install wickra-proof
+npm install wickra-proof     # Node.js 22 or newer; x64 and arm64 on Linux, macOS and Windows
 ```
-
-The native addon ships as a prebuilt binary per platform (Linux, macOS,
-Windows — x64 and arm64), selected automatically through optional
-dependencies. There is nothing to compile.
 
 ### Building from this repository (contributors)
 
@@ -37,16 +33,17 @@ npm test
 
 ## Quick start
 
+`strategy` is a `wickra-backtest` strategy for `BTCUSDT`, `candles` an array of
+`{ time, open, high, low, close, volume }`:
+
 ```js
 const { Prover } = require("wickra-proof");
 
 const prover = new Prover();
+const spec = { strategy, dataset_ref: "BTCUSDT/1h" };
+const data = { BTCUSDT: candles };
 
-const proof = JSON.parse(prover.command(JSON.stringify({
-  cmd: "prove",
-  spec: { strategy, dataset_ref: "BTCUSDT/1h" },
-  data: { BTCUSDT: candles },
-})));
+const proof = JSON.parse(prover.command(JSON.stringify({ cmd: "prove", spec, data })));
 console.log(proof.report_hash);
 
 const verdict = JSON.parse(prover.command(JSON.stringify({
@@ -57,36 +54,23 @@ const verdict = JSON.parse(prover.command(JSON.stringify({
 
 ### Commands
 
-| `cmd`          | Request fields          | Response                               |
-|----------------|-------------------------|----------------------------------------|
-| `prove`        | `spec`, `data`          | the full `Proof` JSON                  |
-| `verify`       | `proof`, `spec`, `data` | `{"ok":true,"valid":<bool>}`           |
-| `canonicalize` | `value`                 | `{"ok":true,"canonical":"..."}`        |
-| `version`      | —                       | `{"version":...,"engine_version":...}` |
-
-`Prover.prototype.version()` and the module-level `version()` return the library
-version. Unknown commands come back in-band as `{"ok":false,"error":...}`.
+When you verify an upload, show the visitor the `report` of your own `prove`: `verify`
+compares the hashes and the engine version, not the figures that came with them. The
+fields of each command are in
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
+A refused spec does not throw, it answers `{ ok: false, error }`.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of napi-rs, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+A proof over 1 000 bars blocks the event loop for about 6 ms, over 5 000 for about 30,
+and a `verify` for as long again, since it proves anew. A worker thread is the place for
+more ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
-- **Runnable example:** [`examples/node/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/node)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Node.js API page:** <https://proof.wickra.org/api/node>
+- **Example:** [`examples/node/prove.js`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/node/prove.js)
+- **What a proof leaves open:** [VERIFYING.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/VERIFYING.md#what-verification-does-and-does-not-attest)
 
 ## Security
 

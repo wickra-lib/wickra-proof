@@ -1,16 +1,15 @@
 # Documentation
 
-The reference documentation for Wickra Proof lives at
-**[proof.wickra.org](https://proof.wickra.org)** — quickstarts, the API
-surface for every binding, and the guides.
+Making and checking a proof from your own language is explained at
+**[proof.wickra.org](https://proof.wickra.org)**. The four pages here are the
+specification behind it, for anyone who wants to reimplement or audit a hash:
 
-What stays here, beside the code, is the material that only makes sense next to
-the implementation and has to change in the same commit as it:
-
-- [`ARCHITECTURE.md`](ARCHITECTURE.md)
-- [`CANONICAL.md`](CANONICAL.md)
-- [`PROOF_FORMAT.md`](PROOF_FORMAT.md)
-- [`VERIFYING.md`](VERIFYING.md)
+- [`CANONICAL.md`](CANONICAL.md) — the rules that turn a JSON value into the bytes that
+  are hashed; normative
+- [`PROOF_FORMAT.md`](PROOF_FORMAT.md) — `ProofSpec`, `Proof`, and the four commands of a
+  `Prover`
+- [`VERIFYING.md`](VERIFYING.md) — what `valid` means, and what it does not
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — the way from a spec to its two hashes
 
 That split is deliberate. A page describing *how the thing works* belongs where
 the thing is, so a change to the mechanism and a change to its description are
@@ -19,7 +18,7 @@ it can be versioned, searched, and read without cloning anything.
 
 ## Editing the docs
 
-The site is a separate repository at
-`https://github.com/wickra-lib/wickra-proof-site`; open a pull request there for
-anything under proof.wickra.org. Everything in this directory is edited
-here, in the pull request that changes the behaviour it describes.
+A change to `CANONICAL.md` is a change of format: every hash ever published stops
+matching. It goes into one pull request with the re-blessed [`golden/`](../golden)
+proofs and a word in the changelog. Pages under proof.wickra.org are edited in
+[wickra-proof-site](https://github.com/wickra-lib/wickra-proof-site).

@@ -1,11 +1,12 @@
 # Wickra Proof examples — R
 
-Runnable R examples for the [Wickra Proof R binding](../../bindings/r). The package compiles a thin
-`.Call` glue layer against the C ABI library, so build the library and install
-the package first (the CI examples job does exactly this):
+`prove.R` works with the [R package](../../bindings/r), the released one or that of this
+checkout:
 
 ```bash
 cargo build -p wickra-proof-c --release
+export WKPROOF_INC="$PWD/bindings/c/include" WKPROOF_LIB="$PWD/target/release"
+export LD_LIBRARY_PATH="$WKPROOF_LIB:$LD_LIBRARY_PATH"     # on Windows: PATH
 R CMD INSTALL bindings/r
 ```
 
@@ -19,4 +20,4 @@ Rscript examples/r/prove.R
 
 | Example | What it does |
 |---------|--------------|
-| `prove.R` | A runnable R example: prove a (spec, data) pair through the binding, print the report hash, then verify the proof and assert it holds. |
+| `prove.R` | Turns a vector of closes into candles, proves them, and stops in `stopifnot` if the proof fails. |

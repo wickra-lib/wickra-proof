@@ -24,9 +24,9 @@ verification tool whose entire value is determinism.
 2. **Determinism boundary.** Every hashed report passes through a single
    `canonicalize` function (sorted keys, fixed `round_to(_, 1e-8)` f64
    representation, no whitespace, no `NaN`/`±inf`, `BTreeMap` everywhere) before
-   blake3. The `engine_version` of the pinned backtest engine is embedded in the
-   report, so a different engine version yields a different — and visibly
-   different — hash by design.
+   blake3. The `engine_version` of the pinned backtest engine is named in the proof and
+   hashed into `inputs_hash`, so a different engine version yields a different
+   `inputs_hash` by design.
 
 ## Threats and mitigations
 
@@ -34,9 +34,9 @@ verification tool whose entire value is determinism.
 |--------|-----------|
 | Cross-language hash divergence | One shared canonicalization; cross-language golden tests recompute the same hash in every binding in CI. |
 | Non-determinism (RNG, map order, float order) | No RNG; `BTreeMap` on every hashed path; fixed operation order; `round_to` quantization before hashing. |
-| Forged "verified" claim | Verify recomputes the report from `(spec, data)` and compares the canonical hash; a claimed report that does not recompute is reported as a mismatch. |
+| Forged "verified" claim | Verify recomputes the report from `(spec, data)` and compares both canonical hashes and the engine version; a claimed hash that does not recompute is reported as invalid. The `report` embedded in the claim is not compared, so read the figures from your own `prove` ([VERIFYING.md](docs/VERIFYING.md)). |
 | Panic / UB from malformed input | All boundary parsing is `Result`-typed; no `unwrap`/`expect` outside tests; fuzz targets cover `ProofSpec` and claimed-proof parsing. |
-| Silent engine drift | `engine_version` is pinned and embedded in every report and hash. |
+| Silent engine drift | `engine_version` is named in every proof, hashed into its `inputs_hash` and compared by `verify`. |
 
 ## Out of scope
 

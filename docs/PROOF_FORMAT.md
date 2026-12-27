@@ -72,7 +72,7 @@ come back in-band as `{"ok": false, "error": "…"}` — never a panic.
 ## Versioning
 
 - The **`engine_version`** is the semantic version of the pinned
-  `wickra-backtest`. A change to it changes every hash by design (see the
+  `wickra-backtest`. A change to it changes every `inputs_hash` by design (see the
   engine-version section of the top-level [README](../README.md)).
 - The **canonicalization rules** are the format's real versioning surface: they
   are frozen and normative ([CANONICAL.md](CANONICAL.md)). Any future change to

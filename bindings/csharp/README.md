@@ -13,78 +13,61 @@
 
 **Proof-of-Backtest. Turn a `(spec, data)` pair into a deterministic backtest report *and* a canonical blake3 hash that anyone can recompute byte-for-byte in ten languages — for C#. `dotnet add package Wickra.Proof` — prebuilt native library, no system dependencies.**
 
-The wickra-proof core for .NET, over the C ABI via P/Invoke. The native library ships
-inside the NuGet package for every supported runtime identifier, so there is
-nothing to install alongside it.
+Sign off a backtest from .NET: the report and two hashes, and a reader who has your
+strategy and candles gets the same two on any other machine.
 
 ## Install
 
 ```bash
-dotnet add package Wickra.Proof
-```
-
-The native library ships prebuilt per platform under `runtimes/<rid>/native/`,
-selected automatically. There is nothing to compile. Targets .NET 8 and later.
-
-```sh
-dotnet add package WickraProof
+dotnet add package Wickra.Proof     # .NET 8 or later; the namespace is Wickra.Proof too
 ```
 
 ### Building from this repository (contributors)
 
-Requires the .NET SDK and a Rust toolchain:
-
 ```sh
-cargo build -p wickra-proof-c --release
+cargo build -p wickra-proof-c --release     # the tests load it from target/release
 dotnet test bindings/csharp
 ```
 
-The test project resolves the freshly built native library from `target/release`.
-
 ## Quick start
 
-The binding is a thin, faithful surface over the same command boundary every
-other binding drives, so a request built here produces the same canonical bytes
-it would in Rust, Python or Go.
+`spec.json` holds a `ProofSpec`, `data.json` the candles by symbol:
 
 ```csharp
-using WickraProof;
+using System.Text.Json;
+using Wickra.Proof;
 
-using var handle = new Prover();
-string response = handle.Command("""{"cmd":"version"}""");
-Console.WriteLine(response);
+string spec = File.ReadAllText("spec.json");
+string data = File.ReadAllText("data.json");
+
+using var prover = new Prover();
+string proof = prover.Command($$"""{"cmd":"prove","spec":{{spec}},"data":{{data}}}""");
+File.WriteAllText("proof.json", proof);
+
+using var doc = JsonDocument.Parse(proof);
+Console.WriteLine(doc.RootElement.GetProperty("report_hash").GetString());
 ```
 
-`Prover` owns a native handle and implements `IDisposable`; the `using` above is
-what releases it. Dropping the reference without disposing leaks the handle
-until the finalizer runs.
+`GetProperty` throws when the spec was refused, because the answer then has only `ok` and
+`error`. For the way back send `verify` with `proof`, `spec` and `data`, as described in
+[PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md#command-envelope).
 
 ### What travels with the package
 
-The managed assembly, the native C ABI library for each supported runtime
-identifier, and both licence texts. The package declares `MIT OR Apache-2.0`
-and carries `LICENSE-MIT` and `LICENSE-APACHE` to match.
+`Wickra.Proof.dll`, and a native prover for each platform below
+`runtimes/<rid>/native/`, from which .NET loads the one it needs.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of `[LibraryImport]` P/Invoke over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md).
+`Command` asks the native side twice, once for the length of the answer, so a proof over
+1 000 bars costs two backtests of about 6 ms each
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-proof/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-proof>
-- **Docs** (guides, spec reference, cookbook): <https://proof.wickra.org>
-- **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-proof/tree/main/examples/csharp)
-
-Wickra Proof ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **C# API page:** <https://proof.wickra.org/api/csharp>
+- **Example:** [`examples/csharp/Prove/Program.cs`](https://github.com/wickra-lib/wickra-proof/blob/main/examples/csharp/Prove/Program.cs)
+- **Fields of a spec and of a proof:** [PROOF_FORMAT.md](https://github.com/wickra-lib/wickra-proof/blob/main/docs/PROOF_FORMAT.md)
 
 ## Security
 

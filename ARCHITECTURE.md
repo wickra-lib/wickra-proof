@@ -25,8 +25,8 @@ a single JSON string boundary. It mirrors the structure of `wickra-backtest`
   C ───┤  every surface passes a command JSON string in and gets a JSON
   Py ──┤  string out — byte-identical across all of them (that is the proof).
   Node ┤
-  WASM ┤   command_json({ "cmd": "prove",  "spec": ..., "candles": ... })
-  Go ──┤   command_json({ "cmd": "verify", "spec": ..., "candles": ..., "claim": ... })
+  WASM ┤   command_json({ "cmd": "prove",  "spec": ..., "data": ... })
+  Go ──┤   command_json({ "cmd": "verify", "spec": ..., "data": ..., "proof": ... })
   C# ──┤
   Java ┤
   R ───┘
@@ -39,11 +39,14 @@ a single JSON string boundary. It mirrors the structure of `wickra-backtest`
    `BTreeMap` throughout, floats quantized via `round_to(_, 1e-8)`, no
    whitespace, no `NaN`/`±inf`.
 3. `report_hash = blake3(canonical_bytes)`, hex-encoded.
-4. The report embeds `engine_version` so the hash is only meaningful against a
-   known engine; a different engine version is a different, labelled hash.
+4. `inputs_hash` is made the same way over strategy, `dataset_ref`, candles and
+   `engine_version`, and the proof names that version beside the report. Another engine
+   version always changes `inputs_hash`; it changes `report_hash` only if the result
+   changes, since the report itself has no version in it.
 
-`verify(spec, candles, claim)` repeats steps 1–3 and compares the recomputed
-hash and report against the claim, returning a structured verdict.
+`verify(proof, spec, data)` repeats these steps and compares the recomputed
+`report_hash`, `inputs_hash` and engine version with those of the proof. The answer is a
+boolean; the `report` inside the proof is not looked at.
 
 ## Why the C ABI hub
 

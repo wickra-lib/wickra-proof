@@ -50,8 +50,9 @@ A golden mismatch means one of two things has changed, and both are load-bearing
 1. **Canonicalization** — the key ordering, float rounding, or whitespace of the
    canonical form drifted. This breaks byte-for-byte reproducibility across
    languages and must be treated as a breaking change.
-2. **`engine_version`** — the linked `wickra-backtest` engine produced a different
-   report for the same inputs. Bump and re-bless deliberately.
+2. **`engine_version`** — another `wickra-backtest` is linked. That alone changes every
+   `inputs_hash`; a changed `report_hash` means that it also produced a different report
+   for the same inputs. Bump and re-bless deliberately.
 
 Never "fix" a red golden by blindly re-blessing; first confirm which of the two
 moved and whether the move was intended.

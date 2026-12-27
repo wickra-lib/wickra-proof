@@ -1,17 +1,16 @@
 # Wickra Proof examples — Go
 
-Runnable Go examples for the [Wickra Proof Go binding](../../bindings/go). The binding links against the
-prebuilt C ABI library, so build and stage it once before running anything:
+`prove.go` shows the two commands that matter, `prove` and `verify`, as format strings
+for the [Go binding](../../bindings/go). In a checkout the binding links against a library
+you stage for it:
 
 ```bash
 cargo build -p wickra-proof-c --release
-mkdir -p bindings/go/lib/linux_amd64
+mkdir -p bindings/go/lib/linux_amd64      # the directory of your GOOS_GOARCH
 cp target/release/libwickra_proof.so bindings/go/lib/linux_amd64/
 ```
 
 ## Run
-
-As the CI examples job runs it, from the repository root:
 
 ```bash
 cd examples/go && go run .
@@ -21,4 +20,4 @@ cd examples/go && go run .
 
 | Example | What it does |
 |---------|--------------|
-| `prove.go` | A runnable Go example: prove a (spec, data) pair through the binding, print the report hash, then verify the proof and assert it holds. |
+| `prove.go` | Panics unless the verdict is exactly `{"ok":true,"valid":true}`. |
