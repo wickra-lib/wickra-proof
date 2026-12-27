@@ -8,7 +8,7 @@ against its own inputs and asserts the verdict is `valid`.
 ## What every example prints
 
 ```text
-wickra-proof 0.2.3
+wickra-proof 0.2.4
 report_hash: b63909002621f33009f3259fa13c194e5e7c1bf5fb81a94359d53f1318399b0d
 verify: valid
 ```

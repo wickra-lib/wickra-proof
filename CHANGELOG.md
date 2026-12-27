@@ -6,8 +6,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-27
+
+Corrected documentation and refreshed dependencies; the library code is unchanged.
+
 ### Changed
 
+- **Built on wickra-core 2.2.2.** Fifteen bounded oscillators, among them
+  `Stochastic`, `WilliamsR`, `Cmo` and `Tsi`, stay inside their documented range at
+  saturation; other values of these indicators move by at most a few units in the last
+  place.
+- **The family pins follow the owners' releases.** `wickra-backtest-core` =0.2.3
+  -> =0.2.4 -- the exact pins this repository keeps on its siblings move to the
+  versions those repositories release in the same train, and every tracked
+  lockfile follows. The golden proofs and the shipped example proof are
+  re-generated: only the recorded engine version and inputs hash move; every
+  report hash is unchanged, and the README's verify command still prints
+  `valid`.
+- **A release is not measured by Codecov.** A version bump changes generated
+  version strings, which counted as untested lines; the tests run as before.
+- **macOS is tested once, after the merge.** `ci.yml` runs a pull request on
+  Linux and Windows; the push to `main` adds one macOS job that runs the same steps
+  for every binding, and a release publishes only once that run is green.
 - **A draft pull request cannot be merged by accident.** The ci-ok gate
   now runs on a draft and fails there; skipped, it counted as passed and let
   auto-merge merge a draft the moment it was marked ready, before its CI ran.
@@ -504,7 +524,8 @@ got.
   (`deny.toml`, `osv-scanner.toml`, `lychee.toml`), lint configuration
   (`clippy.toml`), `repo-metadata.toml`, and dual `MIT OR Apache-2.0` licensing.
 
-[Unreleased]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/wickra-lib/wickra-proof/compare/v0.2.0...v0.2.1

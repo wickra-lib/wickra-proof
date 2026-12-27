@@ -74,7 +74,7 @@ cargo run -p wickra-proof-cli -- verify \
 
 ## Status
 
-**0.2.3 — the current release.** The core
+**0.2.4 — the current release.** The core
 ([`wickra-proof-core`](crates/wickra-proof-core)), the CLI, all ten language
 bindings, the byte-exact golden corpus, property + fuzz tests, benchmarks and
 one runnable example per language are in place. What is planned stands in
