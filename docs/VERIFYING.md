@@ -43,8 +43,8 @@ inside `verify`) either:
 
 - returns an `EngineMismatch` error if the spec **pins** a version that does not
   match the linked one; or
-- recomputes under the verifier's engine, whose `report_hash` will not match the
-  claimed one — so `verify` returns `false`.
+- recomputes under the verifier's engine, whose version and `inputs_hash` will not
+  match the claimed ones, whatever the report is — so `verify` returns `false`.
 
 Either way, a proof is bound to the exact backtest semantics that produced it;
 an engine upgrade surfaces as a visible mismatch, never a silent pass. See

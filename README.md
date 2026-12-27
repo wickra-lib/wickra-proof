@@ -36,9 +36,9 @@ single JSON-over-C-ABI boundary, so the hash is identical everywhere — that
 identity *is* the proof.
 
 Stop trusting backtest screenshots. A screenshot proves nothing: numbers can be
-typed, curves can be drawn. A `wickra-proof` claim ships the spec, the data
-commitment, the report and the hash — anyone, in any supported language,
-recomputes the hash and either matches it or doesn't. This is the foundation for
+typed, curves can be drawn. A proof has the report and two hashes, one of the report and
+one of what went into it. Hand over the spec and the candles beside it, and anyone, in any
+supported language, recomputes both and either matches them or doesn't. This is the foundation for
 fund transparency, reproducible research and higher-order tools
 ([`wickra-verify`](https://github.com/wickra-lib/wickra-verify),
 [`wickra-zk`](https://github.com/wickra-lib/wickra-zk)).
@@ -96,8 +96,9 @@ one runnable example per language are in place. What is planned stands in
   `NaN`/`±inf` (rejected at parse time).
 - **No RNG, fixed float operation order** — the same inputs always reduce to the
   same bytes.
-- **`engine_version` pinned and embedded** — a different backtest engine version
-  produces a different, visibly-labelled hash by design.
+- **`engine_version` stands in the proof** and goes into its `inputs_hash`, so another
+  version of the backtest engine always changes that hash. The `report_hash` changes only
+  if the result does.
 - Any divergence of `report_hash` between two languages or two runs is a bug,
   caught by the byte-exact golden corpus and the canonicalize fuzz target.
 
@@ -112,16 +113,20 @@ It does not read the `report` inside the proof: take the figures from your own
 
 ## ProofSpec and Proof
 
-A **proof** carries everything a third party needs to reproduce it:
+A **`ProofSpec`** is what you want proven: the `strategy`, a `dataset_ref` that names the
+data, and, if you want to insist on one, the `engine_version`. A **`Proof`** is what comes
+out:
 
-- **`spec`** — the strategy definition (`ProofSpec`): indicators, rules and
-  parameters, plus the pinned `engine_version`.
-- **data commitment** — a hash of the candle series the report was computed over.
 - **`report`** — the resulting `BacktestReport` (metrics, equity, trades).
 - **`report_hash`** — the blake3 of the canonical serialization of the report.
+- **`inputs_hash`** — the blake3 of strategy, `dataset_ref`, candles and engine version
+  together.
+- **`engine_version`** — the version of the engine that ran.
 
-Because the spec and the data commitment travel with the report, a verifier
-never has to trust the prover: it recomputes and compares.
+The spec and the candles are not in it. A verifier needs them from the prover or from the
+source the `dataset_ref` names; if they are not the ones that were proven, the
+`inputs_hash` does not match. Nothing has to be taken on trust: the verifier recomputes
+and compares.
 
 ## Canonicalization and hashing
 
@@ -152,10 +157,11 @@ Python verifies in Go; a proof minted in Rust verifies in the browser over WASM.
 
 ## Engine-version pinning
 
-`engine_version` is embedded in the spec and folded into the report, so a proof
-is bound to the exact backtest semantics that produced it. Upgrade the engine and
-the same `(spec, data)` produces a different, clearly-labelled hash — divergence
-is surfaced, never hidden.
+Every proof names the engine it was made with. `verify` with another version of the engine
+finds the proof not valid, even where the report comes out the same, because the version
+is compared and is part of the `inputs_hash`. Put an `engine_version` into the `ProofSpec`,
+which may also go without one, and `prove` refuses to run on any other: the answer is an
+`EngineMismatch`, not a proof.
 
 ## Use in any language
 

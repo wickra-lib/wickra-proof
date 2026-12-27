@@ -20,6 +20,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   engine version; the `report` inside a proof is not part of the comparison. The README,
   `docs/VERIFYING.md`, `ARCHITECTURE.md` and `THREAT_MODEL.md` claimed that any changed
   field makes a proof invalid.
+- **The documentation says what a proof holds.** The report, `report_hash`, `inputs_hash`
+  and `engine_version`; the spec and the candles are handed over beside it. The engine
+  version is not in the report: another engine always changes `inputs_hash`, and
+  `report_hash` only with the result.
 - **The READMEs say what this repository has.** The C# package and namespace are
   `Wickra.Proof`; the npm WebAssembly package is wasm-pack's bundler build without
   `init()`; the Python package raises nothing on a malformed command; the release
